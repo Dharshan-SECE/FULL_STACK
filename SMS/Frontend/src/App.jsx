@@ -2,7 +2,7 @@ import React from 'react'
 import Navbar from './components/Navbar'
 import Sidebar from './components/Sidebar'
 import Footer from './components/Footer'
-import DashBoard from './pages/DashBoard'
+import DashBoard from './pages/Dashboard'
 import Login from './pages/Login'
 import About from './components/about'
 import Students from './components/Students'
@@ -23,7 +23,7 @@ const App = () => {
         <Sidebar/>
         <ErrorBoundary>
         <Routes>
-          <Route path="/" element={<DashBoard/>}/>
+          <Route path="/" element={<Dashboard/>}/>
           <Route path="/about" element={<About/>}/>
           <Route path="/Students" element={<Students/>}/>
           <Route path="/settings" element={<Settings/>}/>
