@@ -20,9 +20,9 @@ export const studentSchema = z.object({
   age: z
     .coerce.number()
     .min(18, "Minimum age should be 18!")
-    .max(80, "Maximum age should not be more than 80!"),
+    .max(50, "Maximum age should not be more than 50!"),
 
-   course: z.enum(["CSE", "IT", "ECE", "CSBS"], {
+   department: z.enum(["CSE", "IT", "ECE", "CSBS"], {
     message: "Please select a course",
   }),
 });

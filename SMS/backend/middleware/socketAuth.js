@@ -23,7 +23,7 @@ const socketAuth = (socket,next) => {
         next();
 
     } catch (error) {
-        next(new Error("invalid or explained token"));
+        next(new Error("Invalid or expired token"));
     }
 };
 export default socketAuth;

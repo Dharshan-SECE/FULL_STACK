@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express from "express"
 import helmet from "helmet"
 import errorHandler from "./middleware/errorHandler.js"
@@ -5,24 +6,16 @@ import studentRouter from "./route/studentRouter.js"
 import cors from "cors"
 import cookieParser from "cookie-parser"
 import aiRouter from "./route/aiRouter.js"
+import corsOptions from "./config/cors.js"
 
 const app = express()
 
-app.use(cors({
-    origin:process.env.CLIENT_URL,
-    credentials:true
-}));
-
-app.use(cors({
-    origin :  "http://localhost:5173", 
-    credentials : true
-}))
+app.use(helmet())
+app.use(cors(corsOptions))
 
 //read json data from request body
 app.use(express.json())
 app.use("/api/ai", aiRouter)
-// Adding Security to the App
-app.use(helmet())
 
 //Read cookies
 app.use(cookieParser())
@@ -46,6 +39,13 @@ app.get("/health",(req,res)=>{
 app.get("/api/test",(req,res,next)=>{
     next(new Error("demo error"))
 }) 
+
+app.use((req, res) => {
+    res.status(404).json({
+        success: false,
+        message: "Route not found"
+    });
+});
 
 app.use(errorHandler)
 

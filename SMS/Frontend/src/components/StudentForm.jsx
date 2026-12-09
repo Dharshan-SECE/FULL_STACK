@@ -1,5 +1,4 @@
 import { useForm } from "react-hook-form"
-import React from 'react'
 import { zodResolver } from "@hookform/resolvers/zod"
 import studentSchema from "@/lib/studentSchema"
 import { Button } from "./ui/button"
@@ -8,6 +7,7 @@ const StudentForm = ({addOn}) => {
     const {
     register,
     handleSubmit,
+    reset,
     formState: { errors },
   } = useForm({resolver:zodResolver(studentSchema)})
   const submit=(data)=>{
@@ -26,14 +26,14 @@ const StudentForm = ({addOn}) => {
             <input placeholder="enter the age" {...register("age")}/>
             <p>{errors.age?.message}</p>
 
-            <select {...register("course")}>
+            <select {...register("department")}>
                 <option>CSE</option>
                 <option>IT</option>
                 <option>ECE</option>
                 <option>CSBS</option>
 
             </select>
-            <p>{errors.course?.message}</p>
+            <p>{errors.department?.message}</p>
             <Button type="submit">add Student</Button>
         </form>
 

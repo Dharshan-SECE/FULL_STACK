@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { registerStudent } from "../services/StudentApi";
+import { registerStudent } from "../services/StudentAPI.jsx";
 
 function Register() {
 
@@ -24,9 +24,7 @@ function Register() {
         e.preventDefault();
 
         try {
-            const response = await registerStudent(form);
-
-            console.log("Registration Response:", response);
+            await registerStudent(form);
 
             alert("Student registered successfully!");
 
@@ -40,9 +38,6 @@ function Register() {
             });
 
         } catch (error) {
-
-            console.log("Registration Error:", error);
-            console.log("Backend Response:", error.response?.data);
 
             alert(
                 error.response?.data?.message ||

@@ -2,6 +2,7 @@ import { uploadToCloudinary } from "../utils/uploadToCloudinary.js";
 import Student from "../model/Student.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import logger from "../utils/logger.js";
 
 // GET all students
 export const getStudents = async (req, res) => {
@@ -9,7 +10,8 @@ export const getStudents = async (req, res) => {
     const students = await Student.find();
     res.status(200).json(students);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    logger.error("Failed to fetch students", { stack: err.stack });
+    res.status(500).json({ message: "Failed to fetch students" });
   }
 };
 
@@ -31,17 +33,21 @@ export const addStudent = async (req, res) => {
       imageUrl: imageUrl,
       imagePublicId: imagePublicId
     });
-    if(!student){
-      return res.status(400).json({
-        message: "Failed to create student"
-      });
-    }else{
-      return  res.status(201).json({
-        message: "Student created successfully",student
-      });
-    }
+    return res.status(201).json({
+      message: "Student created successfully",
+      student
+    });
   }catch (err) {
-    res.status(500).json({ message: err.message });
+    if (err.name === "ValidationError") {
+      return res.status(400).json({ message: "Invalid student data" });
+    }
+
+    if (err.code === 11000) {
+      return res.status(409).json({ message: "Email is already registered" });
+    }
+
+    logger.error("Failed to create student", { stack: err.stack });
+    res.status(500).json({ message: "Failed to create student" });
   }
 }
 
@@ -58,7 +64,11 @@ export const getStudent = async (req, res) => {
 
     res.status(200).json(student);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    const isInvalidId = err.name === "CastError";
+    logger.error("Failed to fetch student", { stack: err.stack });
+    res.status(isInvalidId ? 400 : 500).json({
+      message: isInvalidId ? "Invalid student ID" : "Failed to fetch student"
+    });
   }
 };
 
@@ -78,7 +88,11 @@ export const updateStudent = async (req, res) => {
     }
   res.status(200).json(student);
   } catch (err) {
-    res.status(400).json({ message: err.message });
+    const isInvalidInput = ["CastError", "ValidationError"].includes(err.name);
+    logger.error("Failed to update student", { stack: err.stack });
+    res.status(isInvalidInput ? 400 : 500).json({
+      message: isInvalidInput ? "Invalid student data" : "Failed to update student"
+    });
   }
 };
 
@@ -97,7 +111,11 @@ export const deleteStudent = async (req, res) => {
       message: "Deleted successfully"
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    const isInvalidId = err.name === "CastError";
+    logger.error("Failed to delete student", { stack: err.stack });
+    res.status(isInvalidId ? 400 : 500).json({
+      message: isInvalidId ? "Invalid student ID" : "Failed to delete student"
+    });
   }
 };
 
@@ -105,35 +123,47 @@ export const deleteStudent = async (req, res) => {
 //Register in DB
 export const registerStudent = async (req, res) => {
   try{
+    const { name, email, department, age, password } = req.body;
+    if (!name || !email || !department || !age || typeof password !== "string" || !password) {
+      return res.status(400).json({
+        message: "Name, email, department, age, and password are required"
+      });
+    }
 
-    const hashedPassword = await bcrypt.hash(req.body.password, 10)
+    const hashedPassword = await bcrypt.hash(password, 10)
 
-    const student = await Student.create({
-      name : req.body.name,
-      email : req.body.email,
-      department : req.body.department,
-      age : req.body.age,
-      password : hashedPassword,
-      role : "admin"
+    await Student.create({
+      name,
+      email,
+      department,
+      age,
+      password: hashedPassword
     })
     res.status(201).json({
       message : "Student registered successfully",
     })
   }catch(error){
-    res.status(500).json({
-      message : error.message
-    })
+    if (error.code === 11000) {
+      return res.status(409).json({ message: "Email is already registered" });
+    }
+
+    logger.error("Failed to register student", { stack: error.stack });
+    return res.status(500).json({ message: "Unable to register student" });
   }
 }
 
 //Student Login
 export const loginStudent = async (req,res) => {
   try {
+    if (typeof req.body.email !== "string" || typeof req.body.password !== "string") {
+      return res.status(400).json({ message: "Email and password are required" });
+    }
+
     const student = await Student.findOne({email: req.body.email}).select("+password")
 
-    if(!student){
-      return res.status(404).json({
-        message: "Student not found"
+    if(!student || !student.password){
+      return res.status(401).json({
+        message: "Invalid email or password"
       })
     }
 
@@ -141,7 +171,7 @@ export const loginStudent = async (req,res) => {
     
     if(!isMatch){
       return res.status(401).json({
-        message : "Invalid Password"
+        message : "Invalid email or password"
       })
     }
     
@@ -151,8 +181,8 @@ export const loginStudent = async (req,res) => {
     //Store token in HTTPOnly cookie
     res.cookie("token", token, {
       httpOnly: true,
-      secure: true,
-      sameSite: "none",
+      secure: process.env.NODE_ENV === "production",
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
       maxAge: 24 * 60 * 60 * 1000 // 1 day
     })
 
@@ -162,10 +192,9 @@ export const loginStudent = async (req,res) => {
     })
     
   }catch(error){
-  console.log("Login error:", error.message);
-
+  logger.error("Student login failed", { stack: error.stack });
   return res.status(500).json({
-    message: error.message
+    message: "Unable to log in"
   });
   }
 }
@@ -176,15 +205,19 @@ export const getProfile = async (req,res) => {
 
     const student = await Student.findById(req.user.id).select("-password")
 
+    if (!student) {
+      return res.status(404).json({ message: "Student not found" });
+    }
+
     res.json({
       success: true,
       student
     })
 
   }catch(error){
-
+    logger.error("Failed to load student profile", { stack: error.stack });
     return res.status(500).json({
-      message: error.message
+      message: "Unable to load student profile"
     })
 
   }

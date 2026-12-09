@@ -1,5 +1,3 @@
-import React from 'react'
-
 const StudentDetails = ({name,email,age,course}) => {
   return (
     <div>

@@ -1,7 +1,8 @@
 import { io } from "socket.io-client";
 
-//COnnect react to backend
-const socket = io("http:localhost:5000",{withCredentials:true})
+const socket = io(import.meta.env.VITE_API_URL || window.location.origin, {
+  withCredentials: true,
+});
 
 export default socket;
 

@@ -1,6 +1,7 @@
 import axios from "axios";
 
-const API_URL="http://localhost:5000/api/students";
+const API_BASE_URL = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
+const API_URL = `${API_BASE_URL}/api/students`;
 
 //GET - get all students
 export const getStudents=async()=>{
@@ -49,6 +50,6 @@ export const getProfile = async () => {
 
 //AI
 export const ai = async(question)=>{
-    const response = await axios.post(`${API_URL}/ask`, {question},{withCredentials:true})
+    const response = await axios.post(`${API_BASE_URL}/api/ai/ask`, {question},{withCredentials:true})
     return response.data
 }

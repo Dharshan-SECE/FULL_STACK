@@ -13,10 +13,8 @@
 // }
 
 // export default Navbar
-import React from 'react'
 import { Link } from 'react-router-dom'
-import Login from '../pages/Login'
-const navbar = () => {
+const Navbar = () => {
   return (
     <nav className = "flex flex-row gap-3 bg-blue-900 text-2xl p-4 text-white">
         <h1 className = "text-xl font-bold">Student Management System🎓</h1>
@@ -31,4 +29,4 @@ const navbar = () => {
   )
 }
 
-export default navbar
+export default Navbar

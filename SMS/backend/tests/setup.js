@@ -1,19 +1,20 @@
 import mongoose from "mongoose";
-//connect to test database
+
 export const connectTestDB = async () => {
-    await mongoose.connect(
-        "mongodb://localhost:27017/sms"
-    );
-    console.log("Test database connected");
+    const uri = process.env.MONGO_TEST_URL ?? "mongodb://127.0.0.1:27017/sms_test";
+    const databaseName = decodeURIComponent(new URL(uri).pathname.slice(1));
+
+    if (!databaseName.endsWith("_test")) {
+        throw new Error("MONGO_TEST_URL must point to a database ending in _test");
+    }
+
+    await mongoose.connect(uri);
 };
 
-//clear test data
-export const clearTestDB=async () => {
+export const clearTestDB = async () => {
     await mongoose.connection.dropDatabase();
 };
 
-//disconnect after testing
 export const closeTestDB = async () => {
     await mongoose.disconnect();
-    console.log("test database disconnected")
 };

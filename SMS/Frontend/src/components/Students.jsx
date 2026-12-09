@@ -1,11 +1,11 @@
-import axios from 'axios'
 import { useState, useEffect } from 'react'
-import { Button } from "./ui/button";import {
+import { Button } from "./ui/button";
+import {
   getStudents,
   addStudent,
   updateStudent,
   deleteStudent
-} from '../services/StudentApi'
+} from '../services/StudentAPI.jsx'
 
 function Student(){
   const [students, setStudents] = useState([])
@@ -31,7 +31,26 @@ const fetchStudents = async () => {
 }
 
 useEffect(() => {
-  fetchStudents()
+  let isMounted = true;
+
+  const loadStudents = async () => {
+    try {
+      const data = await getStudents();
+      if (isMounted) {
+        setStudents(data);
+      }
+    } catch (error) {
+      if (isMounted) {
+        console.error("Error fetching students:", error);
+      }
+    }
+  };
+
+  void loadStudents();
+
+  return () => {
+    isMounted = false;
+  };
 }, []);
 
 //Handle input change
@@ -108,9 +127,7 @@ const handleDelete = async (id) => {
 
 return(
   <div>
-    <h2>
-      (editId ? "Edit Student" : "Add Student")
-    </h2>
+    <h2>{editId ? "Edit Student" : "Add Student"}</h2>
     <form onSubmit={handleSubmit}>
       <input
         type="text"
@@ -160,7 +177,7 @@ return(
 
       <hr/>
     <h2>Students List</h2>
-    <table border="1" cellpadding="10">
+    <table border="1" cellPadding="10">
       <thead>
       <tr>
         <th>Name</th>
